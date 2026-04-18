@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Surprise</title>
+    <style>
+        :root {
+            --pink: #ff8fab; 
+            --mid-pink: #ffb3c1;
+            --light-pink: #ffe5ec; 
+            --text-color: #5e548e; 
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-pink);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            text-align: center;
+            opacity: 0;
+            animation: initialFade 2.5s ease-in forwards;
+        }
+
+        @keyframes initialFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInBtn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- VINYL PLAYER --- */
+        #music-container {
+            position: fixed;
+            top: 20px; left: 20px; z-index: 100;
+            display: flex; align-items: center;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 10px 20px; border-radius: 50px;
+            border: 2px solid var(--mid-pink);
+            backdrop-filter: blur(5px);
+        }
+        .vinyl-wrapper {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: #333; display: flex; justify-content: center; align-items: center;
+            border: 2px solid #555; margin-right: 15px;
+        }
+        .rotating { animation: rotateVinyl 3s linear infinite; }
+        @keyframes rotateVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .vinyl-center { width: 15px; height: 15px; background: var(--pink); border-radius: 50%; border: 2px solid white; }
+        
+        .music-info { display: flex; flex-direction: column; align-items: flex-start; }
+        .music-title { font-size: 0.85rem; font-weight: bold; color: var(--text-color); margin-bottom: 3px; }
+        .music-date { font-size: 0.7rem; color: #777; font-weight: bold; }
+
+        /* --- CONTAINER --- */
+        .container { width: 95%; max-width: 800px; padding: 20px; background: transparent; z-index: 10; position: relative; }
+        .page { display: none; }
+        .active { display: block; }
+
+        .typewriter::after { content: '|'; animation: blink 0.7s infinite; margin-left: 5px; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- PHOTOBOOK STYLES --- */
+        .book-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            perspective: 1500px;
+        }
+
+        .book {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+        }
+
+        .book-page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform-origin: left;
+            transform-style: preserve-3d;
+            transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        .book-page img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 5px solid white;
+            border-radius: 5px 15px 15px 5px;
+            backface-visibility: hidden;
+            box-shadow: 10px 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .book-page .page-back {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fdfdfd;
+            transform: rotateY(180deg);
+            backface-visibility: hidden;
+            border-radius: 15px 5px 5px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 5px solid white;
+        }
+
+        .book-page.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* --- ENVELOPE (Page 3) --- */
+        .envelope-wrapper {
+            position: relative; width: 200px; height: 140px;
+            background: var(--mid-pink); margin: 50px auto;
+            border-radius: 0 0 10px 10px; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            transition: background 0.6s, box-shadow 0.6s;
+        }
+        .envelope-wrapper::after {
+            content: ''; position: absolute; bottom: 0; left: 0;
+            border-left: 100px solid transparent; border-right: 100px solid transparent;
+            border-bottom: 80px solid rgba(255, 143, 171, 0.4); 
+            z-index: 3; transition: opacity 0.5s; pointer-events: none;
+        }
+        .envelope-lid {
+            position: absolute; top: 0; left: 0;
+            border-left: 100px solid transparent; border-right: 100px solid transparent;
+            border-top: 80px solid var(--pink);
+            transform-origin: top; transition: transform 0.6s ease, opacity 0.5s; z-index: 4;
+        }
+        .letter {
+            position: absolute; bottom: 10px; left: 10px;
+            width: 180px; height: 120px;
+            background: white; padding: 20px; box-sizing: border-box;
+            transition: all 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 2; font-size: 0.95rem; border-radius: 8px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .open .envelope-lid { transform: rotateX(180deg); z-index: 1; }
+        .open .letter { transform: translateY(-70px); z-index: 5; }
+        .open-full { background: transparent; box-shadow: none; cursor: default; }
+        .open-full::after, .open-full .envelope-lid { opacity: 0; }
+        .open-full .letter { transform: translateY(-40px); width: 300px; height: 200px; left: -50px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); }
+
+        /* --- FLOWER CANVAS --- */
+        #flower-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; display: none; }
+        .burst-flower { position: absolute; width: 400px; height: auto; opacity: 0; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        @keyframes flowerTakeover {
+            0% { transform: translate(-50%, -50%) scale(0) rotate(0deg); opacity: 0; }
+            30% { opacity: 1; }
+            80% { opacity: 1; transform: translate(var(--tw-x), var(--tw-y)) scale(1.8) rotate(var(--tw-r)); }
+            100% { transform: translate(var(--tw-x), var(--tw-y)) scale(2.2) rotate(var(--tw-r)); opacity: 0; }
+        }
+        .canvas-fade-out { background-color: var(--light-pink) !important; transition: background-color 1s ease; }
+
+        button { 
+            background-color: var(--pink); border: none; padding: 15px 30px; 
+            color: white; border-radius: 50px; cursor: pointer; margin: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-weight: bold; transition: 0.3s;
+        }
+        button:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+        
+        /* --- MODIFIED GAME STYLES --- */
+        .game-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 15px; 
+            max-width: 400px; 
+            margin: 20px auto;
+        }
+        .game-envelope { 
+            background: var(--mid-pink); 
+            padding: 10px; 
+            cursor: pointer; 
+            border-radius: 15px; 
+            font-size: 2rem; 
+            height: 100px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            transition: 0.3s; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .game-envelope.wrong { background: #ffccd5; color: #ff4d6d; }
+        .game-envelope img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+        .game-stats { font-weight: bold; margin-bottom: 10px; }
+    </style>
+</head>
+<body onload="init()">
+
+    <div id="music-container">
+        <div id="vinyl" class="vinyl-wrapper">
+            <div class="vinyl-center"></div>
+        </div>
+        <div class="music-info">
+            <span class="music-title">Lover - Taylor Swift</span>
+            <span class="music-date" id="current-date"></span>
+        </div>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="Taylor Swift - Lover (Official Music Video).mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="flower-canvas"></div>
+
+    <div class="container">
+        <div id="page0" class="page active">
+            <h1 class="typewriter-text" data-text="I have something for you..."></h1>
+            <div style="font-size: 8rem; cursor: pointer; transition: 0.3s;" onclick="triggerFlowerBurst()">✉️</div>
+            <p class="typewriter-text" data-text="Open the letter"></p>
+        </div>
+
+        <div id="page1" class="page">
+            <h1 class="typewriter-text" data-text="Hello Baby ❤️"></h1>
+            <p class="typewriter-text" data-text="Can I go where you go? Can we always be this close?"></p>
+            <button onclick="nextPage(2)">Continue</button>
+        </div>
+
+        <div id="page2" class="page">
+            <h1 class="typewriter-text" data-text="A Surprise Quest"></h1>
+            <p class="typewriter-text" data-text="Before I show you our gallery, I want to play a little game. Are you ready?"></p>
+            <button onclick="nextPage(3)">I'm Ready!</button>
+        </div>
+
+        <div id="page3" class="page">
+            <h1 class="typewriter-text" data-text="A Secret Note"></h1>
+            <div class="envelope-wrapper" id="inv-envelope" onclick="openSecretNote()">
+                <div class="envelope-lid"></div>
+                <div class="letter" id="secret-letter">
+                    <p id="note-text" class="typewriter-text" data-text="Find the 3 hidden photos! Warning: You only have 3 chances."></p>
+                    <button id="start-game-btn" style="display:none;" onclick="nextPage(4)">Start the Game</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page4" class="page">
+            <h1 class="typewriter-text" data-text="Find the Hidden Photos"></h1>
+            <div class="game-stats">Found: <span id="found-count">0</span>/3 | Chances: <span id="chances-count">3</span></div>
+            <div class="game-grid" id="main-game-grid">
+                </div>
+            <button id="final-btn" style="display:none; margin-top: 25px;" onclick="nextPage(5)">Open Our Photobook</button>
+        </div>
+
+        <div id="page5" class="page">
+            <h1 class="typewriter-text" data-text="Our Memories"></h1>
+            <p style="font-size: 0.8rem; color: #888;">(Click the pages to flip them forward and back)</p>
+            
+            <div class="book-section">
+                <div class="book">
+                    <div class="book-page" onclick="this.classList.toggle('flipped')" style="z-index: 1;">
+                        <img src="gym pic.jpg" alt="Memory 3">
+                        <div class="page-back">
+                            <p>End of Volume 1 ❤️</p>
+                        </div>
+                    </div>
+                    <div class="book-page" onclick="this.classList.toggle('flipped')" style="z-index: 2;">
+                        <img src="fav pic.jpg" alt="Memory 2">
+                        <div class="page-back"><img src="gym pic 2.jpg"></div>
+                    </div>
+                    <div class="book-page" onclick="this.classList.toggle('flipped')" style="z-index: 3;">
+                        <img src="first pic.jpg" alt="Memory 1">
+                        <div class="page-back"><img src="b4ae61db-23ba-448f-808b-cd229ccc6200.jpg"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button style="margin-top: 50px;" onclick="nextPage(6)">See Final Message</button>
+        </div>
+
+<div id="page6" class="page">
+            <h1 style="color: var(--primary-red); margin-top: 0;">For My Lily</h1>
+            
+            <div style="margin: 10px auto; width: 150px; height: 150x; overflow: hidden;">
+                <img src="painting.png" alt="My Lily" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+            
+            <div style="
+                background: rgba(255, 255, 255, 0.6);
+                padding: 30px;
+                border-radius: 20px;
+                max-width: 500px;
+                margin: 20px auto 0 auto;
+                max-height: 50vh;
+                overflow-y: auto;
+                text-align: left;
+                line-height: 1.6;
+                box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+                border: 1px solid var(--mid-orange);
+            ">
+                <p style="margin: 0; white-space: pre-wrap;">
+My Baby,
+
+I don’t think nasabi ko na ini na dakol, but having you in my life feels like something I once only hoped for (legit), never something I was sure I’d actually have. And yet, here you are—real, constant, and somehow-someway even more amazingthat that i hoped for.
+
+You make the ordinary days feel lighter, and the difficult ones feel bearable. It’s not just the big moments with you that I cherish, but the small ones too—the quiet conversations, the random laughs, the way you simply exist beside me and somehow make everything feel right.
+
+I admire you more than you probably realize. The way you think, the way you care, the way you carryyourself—it all makes me fall for you over and over again. Time will change us for sure, but i assure you this baby,i will love every version of you, forever.
+
+If there’s one thing I want you to always remember, it’s this: you are deeply loved—not just for who you are on your best days, but for every version of you. And even when things get hard, when days feel heavy or uncertain, I want you to know you’ll never have to face them alone. I’ll be here—through the highs, the lows, and everything in between. No matter what, you’ll always have me.
+
+I love you baby, my lily
+
+Always yours,
+Jio
+                </p>
+            </div>
+            <h2 style="color: var(--primary-red); margin-top: 20px;">I Love You Always!</h2>
+            <button onclick="location.reload()" style="font-size: 0.8rem; padding: 10px 20px; background-color: var(--mid-orange);">Restart</button>
+        </div>
+
+    <script>
+        let gameCount = 0;
+        let chances = 3;
+        // The pattern is always Envelope 2, 4, 9 (indices 1, 3, 8)
+        const winningIndices = [1, 3, 8]; 
+        const winningPhotos = ['rose-flower-watercolor-hand-paint-free-png.webp', 'pngtree-simple-pink-flower-png-image_11607032.png', 'pink-lily-blossom-on-a-white-background-png.png'];
+
+        function init() {
+            const dateEl = document.getElementById('current-date');
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            dateEl.innerText = new Date().toLocaleDateString(undefined, options);
+            renderGrid();
+            startTypewriter('page0');
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('main-game-grid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const div = document.createElement('div');
+                div.className = 'game-envelope';
+                div.innerText = '✉️';
+                div.onclick = function() { openGameLetter(this, i); };
+                grid.appendChild(div);
+            }
+        }
+
+        function openGameLetter(element, index) {
+            if (element.classList.contains('opened') || chances <= 0) return;
+
+            if (winningIndices.includes(index)) {
+                // Correct Choice
+                const photoUrl = winningPhotos[winningIndices.indexOf(index)];
+                element.innerHTML = `<img src="${photoUrl}">`;
+                element.classList.add('opened');
+                gameCount++;
+                document.getElementById('found-count').innerText = gameCount;
+                
+                if (gameCount === 3) {
+                    document.getElementById('final-btn').style.display = 'inline-block';
+                }
+            } else {
+                // Wrong Choice
+                element.innerText = '❌';
+                element.classList.add('opened', 'wrong');
+                chances--;
+                document.getElementById('chances-count').innerText = chances;
+
+                if (chances <= 0 && gameCount < 3) {
+                    setTimeout(() => {
+                        alert("No chances left! Try again! ❤️");
+                        resetGame();
+                    }, 500);
+                }
+            }
+        }
+
+        function resetGame() {
+            gameCount = 0;
+            chances = 3;
+            document.getElementById('found-count').innerText = gameCount;
+            document.getElementById('chances-count').innerText = chances;
+            renderGrid();
+        }
+
+        function startTypewriter(pageId) {
+            const elements = document.querySelectorAll(`#${pageId} .typewriter-text`);
+            elements.forEach(el => {
+                const text = el.getAttribute('data-text');
+                el.innerText = '';
+                el.classList.add('typewriter');
+                let i = 0;
+                if(el.typeInterval) clearInterval(el.typeInterval);
+                el.typeInterval = setInterval(() => {
+                    if (i < text.length) {
+                        el.innerText += text.charAt(i);
+                        i++;
+                    } else {
+                        clearInterval(el.typeInterval);
+                        el.classList.remove('typewriter');
+                    }
+                }, 60);
+            });
+        }
+
+       function triggerFlowerBurst() {
+            const music = document.getElementById('bg-music');
+            music.play();
+            document.getElementById('vinyl').classList.add('rotating');
+            const canvas = document.getElementById('flower-canvas');
+            canvas.style.display = 'block';
+
+            const flowerImages = ['rose-flower-watercolor-hand-paint-free-png.webp', 'pngtree-simple-pink-flower-png-image_11607032.png', 'pink-lily-blossom-on-a-white-background-png.png'];
+
+            for (let i = 0; i < 28; i++) {
+                const img = document.createElement('img');
+                img.src = flowerImages[Math.floor(Math.random() * flowerImages.length)];
+                img.className = 'burst-flower';
+                const tx = (Math.random() - 0.5) * 150 + 'vw';
+                const ty = (Math.random() - 0.5) * 150 + 'vh';
+                const tr = (Math.random() - 0.5) * 600 + 'deg';
+                img.style.setProperty('--tw-x', tx);
+                img.style.setProperty('--tw-y', ty);
+                img.style.setProperty('--tw-r', tr);
+                img.style.animation = `flowerTakeover ${3 + Math.random()}s ease-in-out forwards`;
+                canvas.appendChild(img);
+            }
+
+            setTimeout(() => { canvas.classList.add('canvas-fade-out'); }, 2000);
+            setTimeout(() => {
+                document.getElementById('page0').classList.remove('active');
+                nextPage(1);
+            }, 2500);
+            setTimeout(() => { canvas.style.opacity = '0'; setTimeout(() => { canvas.style.display = 'none'; }, 1000); }, 4000);
+        }
+
+        function openSecretNote() {
+            const env = document.getElementById('inv-envelope');
+            const btn = document.getElementById('start-game-btn');
+            if (!env.classList.contains('open')) {
+                env.classList.add('open');
+                setTimeout(() => {
+                    document.querySelector('#page3 h1').style.opacity = '0'; 
+                    env.classList.add('open-full'); 
+                    setTimeout(() => {
+                        startTypewriter('page3'); 
+                        setTimeout(() => { btn.style.display = 'inline-block'; }, 5500); 
+                    }, 800); 
+                }, 800); 
+            }
+        }
+
+function nextPage(pageNumber) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const nextPageEl = document.getElementById('page' + pageNumber);
+            nextPageEl.classList.add('active');
+            
+            // Only run typewriter if it's NOT page 6 and NOT page 3/4
+            if(pageNumber !== 3 && pageNumber !== 4 && pageNumber !== 6) {
+                startTypewriter('page' + pageNumber);
+            }
+        }
+    </script>
+</body>
+</html>
